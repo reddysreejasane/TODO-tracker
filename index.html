@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title> TODO TRACKER</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: url('https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format&fit=crop&w=1950&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: #fff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 2rem;
+        }
+
+        .container {
+            background: rgba(10, 10, 30, 0.88);
+            backdrop-filter: blur(14px);
+            border-radius: 20px;
+            padding: 2rem;
+            max-width: 700px;
+            width: 100%;
+            box-shadow: 0 0 60px rgba(0, 255, 255, 0.5);
+        }
+
+        h2 {
+            color: #00ffff;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        button {
+            font-family: 'Montserrat', sans-serif;
+            padding: 10px;
+            margin: 6px 4px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1rem;
+        }
+
+        input[type="text"] {
+            width: 35%;
+        }
+
+        button {
+            background-color: #00ffff;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background-color: #00d2ff;
+        }
+
+        .todo-item {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid #00ffff80;
+            border-radius: 10px;
+            margin-top: 10px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: #bbb;
+        }
+
+        .remove-all {
+            margin-top: 1rem;
+            background-color: #ff4c4c;
+        }
+
+        .remove-all:hover {
+            background-color: #e60000;
+        }
+
+        .history {
+            margin-top: 2rem;
+        }
+
+        .history-toggle {
+            background: #222;
+            color: #00ffff;
+            margin-top: 1rem;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .history-list {
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .history-item {
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            background: rgba(0, 255, 255, 0.1);
+            padding: 8px;
+            border-left: 4px solid #00ffff;
+        }
+
+        .delete-history-btn {
+            margin-top: 10px;
+            background-color: #ff4c4c;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #fff;
+        }
+
+        .delete-history-btn:hover {
+            background-color: #c70000;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>📋 TODO TRACKER ✅</h2>
+        <input type="text" id="todoText" placeholder="📝 Enter task...">
+        <input type="date" id="todoDate">
+        <select id="priority">
+            <option value="Low">🔅 Low</option>
+            <option value="Medium">🔆 Medium</option>
+            <option value="High">🔥 High</option>
+        </select>
+        <button onclick="addTodo()">➕ Add Task</button>
+        <div id="todoList"></div>
+        <button class="remove-all" onclick="removeAllTodos()">🗑️ Remove All</button>
+
+        <div class="history">
+            <button class="history-toggle" onclick="toggleHistory()">🕓 Toggle Task History</button>
+            <div class="history-list" id="historyList"></div>
+            <button class="delete-history-btn" onclick="clearHistory()">🧹 Clear History</button>
+        </div>
+    </div>
+
+    <script>
+        let todos = JSON.parse(localStorage.getItem("todos")) || [];
+        let history = JSON.parse(localStorage.getItem("history")) || [];
+
+        function formatDateTime(date) {
+            const d = new Date(date);
+            return d.toLocaleDateString() + ' ' + d.toLocaleTimeString();
+        }
+
+        function renderTodos() {
+            const list = document.getElementById("todoList");
+            list.innerHTML = "";
+            todos.forEach((todo, index) => {
+                const div = document.createElement("div");
+                div.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                div.innerHTML = `
+          <span>
+            📋 <strong>${todo.text}</strong><br>
+            📅 Due: ${todo.dueDate} | 🔖 Priority: ${todo.priority}<br>
+            ⏰ Created: ${todo.createdAt}
+          </span>
+          <div>
+            <button onclick="toggleComplete(${index})">${todo.completed ? '↩️ Undo' : '✅ Done'}</button>
+            <button onclick="deleteTodo(${index})">🗑️ Delete</button>
+          </div>
+        `;
+                list.appendChild(div);
+            });
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById("historyList");
+            historyList.innerHTML = "";
+            history.forEach(item => {
+                const div = document.createElement("div");
+                div.className = "history-item";
+                div.textContent = `📌 ${item.text} [${item.status}] at ${item.time}`;
+                historyList.appendChild(div);
+            });
+        }
+
+        function addTodo() {
+            const text = document.getElementById("todoText").value.trim();
+            const date = document.getElementById("todoDate").value;
+            const priority = document.getElementById("priority").value;
+            if (!text || !date) return alert("Please enter task and due date.");
+
+            const createdAt = formatDateTime(new Date());
+            todos.push({
+                text,
+                dueDate: date,
+                priority,
+                completed: false,
+                createdAt
+            });
+            localStorage.setItem("todos", JSON.stringify(todos));
+
+            history.push({
+                text,
+                status: 'Added',
+                time: createdAt
+            });
+            localStorage.setItem("history", JSON.stringify(history));
+
+            document.getElementById("todoText").value = "";
+            renderTodos();
+            renderHistory();
+        }
+
+        function deleteTodo(index) {
+            const deleted = todos[index];
+            todos.splice(index, 1);
+            localStorage.setItem("todos", JSON.stringify(todos));
+
+            history.push({
+                text: deleted.text,
+                status: 'Deleted',
+                time: formatDateTime(new Date())
+            });
+            localStorage.setItem("history", JSON.stringify(history));
+
+            renderTodos();
+            renderHistory();
+        }
+
+        function toggleComplete(index) {
+            todos[index].completed = !todos[index].completed;
+            localStorage.setItem("todos", JSON.stringify(todos));
+
+            history.push({
+                text: todos[index].text,
+                status: todos[index].completed ? 'Completed' : 'Reopened',
+                time: formatDateTime(new Date())
+            });
+            localStorage.setItem("history", JSON.stringify(history));
+
+            renderTodos();
+            renderHistory();
+        }
+
+        function removeAllTodos() {
+            if (confirm("Are you sure you want to remove all tasks?")) {
+                todos.forEach(t => history.push({
+                    text: t.text,
+                    status: 'Bulk Removed',
+                    time: formatDateTime(new Date())
+                }));
+                todos = [];
+                localStorage.setItem("todos", JSON.stringify(todos));
+                localStorage.setItem("history", JSON.stringify(history));
+                renderTodos();
+                renderHistory();
+            }
+        }
+
+        function toggleHistory() {
+            const historyList = document.getElementById("historyList");
+            historyList.style.display = historyList.style.display === "none" ? "block" : "none";
+        }
+
+        function clearHistory() {
+            if (confirm("Clear entire history?")) {
+                history = [];
+                localStorage.setItem("history", JSON.stringify(history));
+                renderHistory();
+            }
+        }
+
+        renderTodos();
+        renderHistory();
+        document.getElementById("historyList").style.display = "none";
+    </script>
+</body>
+
+</html>
